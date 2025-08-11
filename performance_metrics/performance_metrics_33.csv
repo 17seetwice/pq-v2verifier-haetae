@@ -1,0 +1,8 @@
+Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time_ms,Valid,ECDSA_Cert_Valid,Falcon_Cert_Valid,BSM_Sig_Valid,Time_Check_Valid,FLR
+
+# Summary
+# Total Messages Sent: 0
+# Total Messages Received: 0
+# Total Messages Verified: 0
+# Total Messages Failed: 0
+# Final Frame Loss Ratio: 0.0000

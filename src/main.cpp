@@ -11,17 +11,21 @@
 
 
 void print_usage() {
-    std::cout << "Usage: v2verifer {dsrc | cv2x} {transmitter | receiver} {tkgui | webgui | nogui} [--test]" << std::endl;
+    std::cout << "Usage: v2verifer {dsrc | cv2x} {transmitter | receiver} {tkgui | webgui | nogui} [--test] [--hybrid]" << std::endl;
+    std::cout << "Options:" << std::endl;
+    std::cout << "  --test    Use test mode (different ports)" << std::endl;
+    std::cout << "  --hybrid  Use hybrid (ECDSA+Falcon) mode" << std::endl;
 }
 
 int main(int argc, char *argv[]) {
 
-    if(argc < 3 || argc > 5) {
+    if(argc < 4 || argc > 6) {
         print_usage();
         exit(EXIT_FAILURE);
     }
 
     program_arguments args;
+    bool hybrid_mode = false;
 
     if(std::string(argv[1]) == "dsrc")
         args.tech_choice = DSRC;
@@ -48,23 +52,26 @@ int main(int argc, char *argv[]) {
     args.tkgui = true;
     else if(std::string(argv[3]) == "webgui")
         args.webgui = true;
-    else if(std::string(argv[3]) == "nogui")
-        args.tkgui, args.webgui = false;
+    else if(std::string(argv[3]) == "nogui") {
+        args.tkgui = false;
+        args.webgui = false;
+    }
     else {
         std::cout << R"(Error: third argument must be "tkgui, webgui, or nogui")" << std::endl;
         print_usage();
         exit(EXIT_FAILURE);
     }
 
-    if(argc >= 4) {
-        if(argc == 5) {
-            if (std::string(argv[4]) == "--test")
-                args.test = true;
-            else {
-                std::cout << R"(Error: optional third argument can only be "--test")" << std::endl;
-                print_usage();
-                exit(EXIT_FAILURE);
-            }
+    // Parse optional arguments
+    for(int i = 4; i < argc; i++) {
+        if (std::string(argv[i]) == "--test") {
+            args.test = true;
+        } else if (std::string(argv[i]) == "--hybrid") {
+            hybrid_mode = true;
+        } else {
+            std::cout << "Error: unknown argument " << i << ": " << argv[i] << std::endl;
+            print_usage();
+            exit(EXIT_FAILURE);
         }
     }
 
@@ -75,17 +82,30 @@ int main(int argc, char *argv[]) {
     auto num_msgs = tree.get<uint16_t>("scenario.numMessages");
 
     if(args.sim_mode == TRANSMITTER) {
+        if (hybrid_mode) {
+            std::cout << "Starting transmitter in HYBRID mode (ECDSA + Falcon)" << std::endl;
+        } else {
+            std::cout << "Starting transmitter in ECDSA-only mode" << std::endl;
+        }
+        
         std::vector<Vehicle> vehicles;
         std::vector<std::thread> workers;
 
         // initialize vehicles - has to be in a separate loop to prevent vector issues
         for(int i = 0; i < num_vehicles; i++) {
-            vehicles.emplace_back(Vehicle(i));
+	vehicles.emplace_back(Vehicle("vehicle-" + std::to_string(i), i));
         }
 
         // start a thread for each vehicle
         for(int i = 0; i < num_vehicles; i++) {
-            workers.emplace_back(std::thread(vehicles.at(i).transmit_static, &vehicles.at(i), num_msgs, args.test));
+            if (hybrid_mode) {
+                // Use lambda for hybrid mode since we don't have transmit_hybrid_static
+                workers.emplace_back(std::thread([&vehicles, i, num_msgs, &args]() {
+                    vehicles.at(i).transmit_hybrid(num_msgs, args.test);
+                }));
+            } else {
+                workers.emplace_back(std::thread(vehicles.at(i).transmit_static, &vehicles.at(i), num_msgs, args.test));
+            }
         }
 
         // wait for each vehicle thread to finish
@@ -95,8 +115,14 @@ int main(int argc, char *argv[]) {
 
     }
     else if (args.sim_mode == RECEIVER) {
-        Vehicle v1(0);
-        v1.receive(num_msgs * num_vehicles, args.test, args.tkgui, args.webgui);
+	Vehicle v1("vehicle-0", 0);
+        if (hybrid_mode) {
+            std::cout << "Starting receiver in HYBRID mode (ECDSA + Falcon)" << std::endl;
+            v1.receive_hybrid(num_msgs * num_vehicles, args.test, args.tkgui, args.webgui);
+        } else {
+            std::cout << "Starting receiver in ECDSA-only mode" << std::endl;
+            v1.receive(num_msgs * num_vehicles, args.test, args.tkgui, args.webgui);
+        }
     }
 
 

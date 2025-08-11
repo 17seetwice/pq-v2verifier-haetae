@@ -1,0 +1,7 @@
+CSV logging initialized: performance_metrics_0.csv
+Successfully loaded Falcon private key from falcon_keys/0/falcon.key
+Successfully loaded Falcon private key from falcon_keys/0/falcon.key
+Hybrid certificate initialized with Falcon public key
+Hybrid mode initialized successfully
+Starting receiver in ECDSA-only mode
+Socket bind failed: Address already in use

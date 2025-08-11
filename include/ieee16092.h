@@ -30,6 +30,16 @@ struct signed_data_ecdsa_explicit_certificate {
     ecdsa_explicit_certificate cert = {};
 };
 
+// New: Hybrid signed data structure
+struct signed_data_hybrid_explicit_certificate {
+    uint8_t hashID = 0; // SHA-256
+    to_be_signed_data tbsData;
+    hybrid_explicit_certificate cert = {};
+    // Certificate signatures (both ECDSA and Falcon)
+    unsigned char ecdsa_certificate_signature[72];
+    unsigned char falcon_certificate_signature[OQS_SIG_falcon_512_length_signature];
+};
+
 struct signed_data {
     uint8_t hashID = 0;
     to_be_signed_data tbsData;
@@ -45,6 +55,13 @@ struct ieee1609dot2data_ecdsa_explicit {
     signed_data_ecdsa_explicit_certificate signedData;
     unsigned char certificate_signature[72];
 };
+
+// New: Hybrid IEEE 1609.2 data structure
+struct ieee1609dot2data_hybrid_explicit {
+    uint8_t protocol_version = 3;
+    signed_data_hybrid_explicit_certificate signedData;
+};
+
 
 struct ieee1609dot2data {
     uint8_t protocol_version = 3;

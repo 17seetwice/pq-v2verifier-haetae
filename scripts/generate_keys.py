@@ -10,7 +10,7 @@ def generate_ecdsa_p256_keypairs():
     publicKeyPathRoot = os.getcwd() + "/keys/"
     privateKeyPathRoot = os.getcwd() + "/keys/"
 
-    for i in range(0, 10):
+    for i in range(0, 100):
         privateKey, publicKey = keys.gen_keypair(curve.P256)
 
         privateKeyPath = privateKeyPathRoot + "/" + str(i) + "/p256.key"
@@ -96,7 +96,7 @@ def generate_falcon_keypairs():
         publicKeyPathRoot = os.getcwd() + "/falcon_keys/"  # points to "current working directory" and then directory where keys are stored
         privateKeyPathRoot = os.getcwd() + "/falcon_keys/"
 
-        for i in range(0, 10):
+        for i in range(0, 100):
             # from sig.py:
             # create signer and verifier with default signature mechanisms
             sigalg = "Falcon-512"
@@ -140,7 +140,7 @@ if __name__ == "__main__":
         if not os.path.exists('keys'):
             os.mkdir('keys')
             os.chdir('keys')
-            for i in range(10):
+            for i in range(100):
                 os.mkdir(str(i))
             os.chdir('..')
         generate_ecdsa_p256_keypairs()
@@ -148,7 +148,7 @@ if __name__ == "__main__":
         if not os.path.exists('falcon_keys'):
             os.mkdir('falcon_keys')
             os.chdir('falcon_keys')
-            for i in range(10):
+            for i in range(100):
                 os.mkdir(str(i))
             os.chdir('..')
         generate_falcon_keypairs()

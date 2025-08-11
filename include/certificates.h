@@ -1,5 +1,6 @@
 // Copyright (c) 2022. Geoff Twardokus
 // Reuse permitted under the MIT License as specified in the LICENSE file within this project.
+// Modified to support Partially Hybrid certificates
 
 #ifndef CPP_CERTIFICATES_H
 #define CPP_CERTIFICATES_H
@@ -43,5 +44,21 @@ struct falcon_explicit_certificate {
     uint8_t signing_public_key[OQS_SIG_falcon_512_length_public_key];
 };
 
-
+// fixed
+// New: Hybrid certificate that contains both ECDSA and Falcon verification keys
+struct hybrid_explicit_certificate {
+    common_cert_fields commonCertFields;
+    uint8_t certificate_type = 2; // New type for hybrid certificates
+    uint8_t verify_key_indicator = 133; // New indicator for hybrid keys
+    
+    // ECDSA verification key
+    uint8_t ecdsa_verify_key_type = 128;
+    uint8_t ecdsa_verification_key_type = 128;
+    uint8_t ecdsa_verification_key_choice = 132;
+    
+    // Falcon verification key
+    uint8_t falcon_verify_key_type = 132;
+    uint8_t falcon_signing_public_key[OQS_SIG_falcon_512_length_public_key];
+};
+//fixed
 #endif //CPP_CERTIFICATES_H

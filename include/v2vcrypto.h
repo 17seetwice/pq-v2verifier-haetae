@@ -4,6 +4,10 @@
 #ifndef CPP_V2VCRYPTO_H
 #define CPP_V2VCRYPTO_H
 
+#include <openssl/ec.h>
+#include <cstdint>
+#include <cstddef>
+
 void sha256sum(void* data, unsigned long length, unsigned char* md);
 void ecdsa_sign(unsigned char *hash, EC_KEY *signing_key, unsigned int* signature_buffer_length, unsigned char *signature);
 int ecdsa_verify(unsigned char *hash, unsigned char *signature, const unsigned int* signature_buffer_length, EC_KEY *verification_key);
