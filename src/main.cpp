@@ -14,7 +14,7 @@ void print_usage() {
     std::cout << "Usage: v2verifer {dsrc | cv2x} {transmitter | receiver} {tkgui | webgui | nogui} [--test] [--hybrid]" << std::endl;
     std::cout << "Options:" << std::endl;
     std::cout << "  --test    Use test mode (different ports)" << std::endl;
-    std::cout << "  --hybrid  Use hybrid (ECDSA+Falcon) mode" << std::endl;
+    std::cout << "  --hybrid  Use hybrid (ECDSA+Haetae) mode" << std::endl;
 }
 
 int main(int argc, char *argv[]) {
@@ -83,7 +83,7 @@ int main(int argc, char *argv[]) {
 
     if(args.sim_mode == TRANSMITTER) {
         if (hybrid_mode) {
-            std::cout << "Starting transmitter in HYBRID mode (ECDSA + Falcon)" << std::endl;
+            std::cout << "Starting transmitter in HYBRID mode (ECDSA + Haetae)" << std::endl;
         } else {
             std::cout << "Starting transmitter in ECDSA-only mode" << std::endl;
         }
@@ -117,7 +117,7 @@ int main(int argc, char *argv[]) {
     else if (args.sim_mode == RECEIVER) {
 	Vehicle v1("vehicle-0", 0);
         if (hybrid_mode) {
-            std::cout << "Starting receiver in HYBRID mode (ECDSA + Falcon)" << std::endl;
+            std::cout << "Starting receiver in HYBRID mode (ECDSA + Haetae)" << std::endl;
             v1.receive_hybrid(num_msgs * num_vehicles, args.test, args.tkgui, args.webgui);
         } else {
             std::cout << "Starting receiver in ECDSA-only mode" << std::endl;

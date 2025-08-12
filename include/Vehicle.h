@@ -1,6 +1,6 @@
 // Copyright (c) 2022. Geoff Twardokus
 // Reuse permitted under the MIT License as specified in the LICENSE file within this project.
-// Modified to support Partially Hybrid (ECDSA + Falcon) implementation
+// Modified to support Partially Hybrid (ECDSA + Haetae) implementation
 
 #ifndef CPP_VEHICLE_H
 #define CPP_VEHICLE_H
@@ -28,10 +28,10 @@ private:
     
     EC_KEY *private_ec_key = nullptr, *cert_private_ec_key = nullptr;
     
-    // Falcon keys (new)
-// Falcon keys (배열을 위한 스마트 포인터 사용)
-	std::unique_ptr<uint8_t[]> private_falcon_key;
-	std::unique_ptr<uint8_t[]> cert_private_falcon_key;
+    // Haetae keys (new)
+// Haetae keys (배열을 위한 스마트 포인터 사용)
+	std::unique_ptr<uint8_t[]> private_haetae_key;
+	std::unique_ptr<uint8_t[]> cert_private_haetae_key;
     
     // Certificates
     ecdsa_explicit_certificate vehicle_certificate_ecdsa;
@@ -39,9 +39,9 @@ private:
     
     // Signature buffers
     unsigned char certificate_signature[72];
-    unsigned char falcon_certificate_signature[OQS_SIG_falcon_512_length_signature];
+    unsigned char haetae_certificate_signature[OQS_SIG_haetae_2_length_signature];
     unsigned int certificate_buffer_length;
-    size_t falcon_certificate_buffer_length;
+    size_t haetae_certificate_buffer_length;
     
     // Movement data
     std::vector<std::vector<float>> timestep;
@@ -75,7 +75,7 @@ private:
         uint8_t wsmp_t_length = 0;
         unsigned int signature_buffer_length;
         unsigned int certificate_signature_buffer_length;
-        size_t falcon_certificate_signature_buffer_length;
+        size_t haetae_certificate_signature_buffer_length;
         ieee1609dot2data_hybrid_explicit data;
         unsigned char signature[72]; // BSM signature (still ECDSA only in Partially Hybrid)
     };
@@ -94,8 +94,8 @@ private:
     
     // Key loading methods
     static void load_key(int number, bool certificate, EC_KEY *&key_to_store);
-    static void load_falcon_key(int number, bool certificate, uint8_t *&key_to_store); // New
-    static void load_falcon_private_key(int number, bool certificate, std::unique_ptr<uint8_t[]> &key_to_store); // New
+    static void load_haetae_key(int number, bool certificate, uint8_t *&key_to_store); // New
+    static void load_haetae_private_key(int number, bool certificate, std::unique_ptr<uint8_t[]> &key_to_store); // New
     
     void load_trace(int number);
     

@@ -40,8 +40,8 @@ Vehicle::Vehicle(std::string hostname, int number) {
     this->number = number;
     
     // 포인터 명시적 초기화
-    private_falcon_key = nullptr;
-    cert_private_falcon_key = nullptr;
+    private_haetae_key = nullptr;
+    cert_private_haetae_key = nullptr;
     
     // Initialize CSV file for this vehicle
     if (!metrics.csv_file.is_open()) {
@@ -51,7 +51,7 @@ Vehicle::Vehicle(std::string hostname, int number) {
             // Write header if file is empty
             metrics.csv_file.seekp(0, std::ios::end);
             if (metrics.csv_file.tellp() == 0) {
-                metrics.csv_file << "Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time_ms,Valid,ECDSA_Cert_Valid,Falcon_Cert_Valid,BSM_Sig_Valid,Time_Check_Valid,FLR\n";
+                metrics.csv_file << "Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time_ms,Valid,ECDSA_Cert_Valid,Haetae_Cert_Valid,BSM_Sig_Valid,Time_Check_Valid,FLR\n";
             }
             std::cout << "CSV logging initialized: " << csv_filename << std::endl;
         }
@@ -61,17 +61,17 @@ Vehicle::Vehicle(std::string hostname, int number) {
     Vehicle::load_key(number, false, private_ec_key);
     Vehicle::load_key(number, true, cert_private_ec_key);
     
-    // Load Falcon keys with error handling
+    // Load Haetae keys with error handling
     try {
-        Vehicle::load_falcon_private_key(number, false, private_falcon_key);
-        Vehicle::load_falcon_private_key(number, true, cert_private_falcon_key);
+        Vehicle::load_haetae_private_key(number, false, private_haetae_key);
+        Vehicle::load_haetae_private_key(number, true, cert_private_haetae_key);
         initialize_hybrid_certificate();
         std::cout << "Hybrid mode initialized successfully" << std::endl;
     } catch (...) {
      std::cout << "Warning: Hybrid mode initialization failed, using ECDSA only" << std::endl;
     // Reset unique_ptr if allocated
-    private_falcon_key.reset();
-    cert_private_falcon_key.reset();
+    private_haetae_key.reset();
+    cert_private_haetae_key.reset();
     }
     
     Vehicle::load_trace(number);
@@ -149,7 +149,7 @@ void Vehicle::transmit(int num_msgs, bool test) {
                                 << wait_time << ","
                                 << "N/A" << ","  // Valid
                                 << "N/A" << ","  // ECDSA cert
-                                << "N/A" << ","  // Falcon cert
+                                << "N/A" << ","  // Haetae cert
                                 << "N/A" << ","  // BSM sig
                                 << "N/A" << ","  // Time check
                                 << "0" << "\n";  // FLR will be calculated later
@@ -308,7 +308,7 @@ void Vehicle::receive(int num_msgs, bool test, bool tkgui, bool webgui) {
                                 << total_time << ","
                                 << (valid_spdu ? "TRUE" : "FALSE") << ","
                                 << "N/A" << ","  // ECDSA cert
-                                << "N/A" << ","  // Falcon cert (N/A for ECDSA)
+                                << "N/A" << ","  // Haetae cert (N/A for ECDSA)
                                 << "N/A" << ","  // BSM sig
                                 << "N/A" << ","  // Time check
                                 << std::fixed << std::setprecision(4) << flr << "\n";
@@ -579,7 +579,7 @@ void Vehicle::transmit_hybrid(int num_msgs, bool test) {
                                 << wait_time << ","
                                 << "N/A" << ","  // Valid
                                 << "N/A" << ","  // ECDSA cert
-                                << "N/A" << ","  // Falcon cert
+                                << "N/A" << ","  // Haetae cert
                                 << "N/A" << ","  // BSM sig
                                 << "N/A" << ","  // Time check
                                 << "0" << "\n";  // FLR will be calculated later
@@ -729,7 +729,7 @@ void Vehicle::receive_hybrid(int num_msgs, bool test, bool tkgui, bool webgui) {
                                 << total_time << ","
                                 << (valid_spdu ? "TRUE" : "FALSE") << ","
                                 << "N/A" << ","  // ECDSA cert (logged separately in verify function)
-                                << "N/A" << ","  // Falcon cert
+                                << "N/A" << ","  // Haetae cert
                                 << "N/A" << ","  // BSM sig
                                 << "N/A" << ","  // Time check
                                 << std::fixed << std::setprecision(4) << flr << "\n";
@@ -773,14 +773,14 @@ void Vehicle::generate_hybrid_spdu(Vehicle::hybrid_spdu &spdu, int timestep) {
     // Use hybrid certificate
     spdu.data.signedData.cert = vehicle_certificate_hybrid;
 
-    // Sign the certificate with both ECDSA and Falcon (dual signatures)
+    // Sign the certificate with both ECDSA and Haetae (dual signatures)
     sign_certificate_hybrid(spdu);
 
     // Sign the BSM with ECDSA only (Partially Hybrid approach)
     sign_message_ecdsa_hybrid(spdu);
 }
 
-// New: Sign certificate with both ECDSA and Falcon
+// New: Sign certificate with both ECDSA and Haetae
 void Vehicle::sign_certificate_hybrid(Vehicle::hybrid_spdu &spdu) {
     // Create hash of the certificate
     unsigned char certificate_digest[SHA256_DIGEST_LENGTH];
@@ -789,22 +789,22 @@ void Vehicle::sign_certificate_hybrid(Vehicle::hybrid_spdu &spdu) {
     // 1. ECDSA signature on certificate
     ecdsa_sign(certificate_digest, cert_private_ec_key, &certificate_buffer_length, certificate_signature);
 
-    // 2. Falcon signature on certificate
-    size_t falcon_cert_sig_len = OQS_SIG_falcon_512_length_signature;
-    falcon_sign(falcon_certificate_signature, falcon_cert_sig_len, 
+    // 2. Haetae signature on certificate
+    size_t haetae_cert_sig_len = OQS_SIG_haetae_2_length_signature;
+    haetae_sign(haetae_certificate_signature, haetae_cert_sig_len, 
                 certificate_digest, SHA256_DIGEST_LENGTH, 
-                cert_private_falcon_key.get());
+                cert_private_haetae_key.get());
 
     // Copy signatures into SPDU
     spdu.certificate_signature_buffer_length = certificate_buffer_length;
-    spdu.falcon_certificate_signature_buffer_length = falcon_cert_sig_len;
+    spdu.haetae_certificate_signature_buffer_length = haetae_cert_sig_len;
     
     for(int i = 0; i < certificate_buffer_length; i++) {
         spdu.data.signedData.ecdsa_certificate_signature[i] = certificate_signature[i];
     }
     
-    for(int i = 0; i < falcon_cert_sig_len; i++) {
-        spdu.data.signedData.falcon_certificate_signature[i] = falcon_certificate_signature[i];
+    for(int i = 0; i < haetae_cert_sig_len; i++) {
+        spdu.data.signedData.haetae_certificate_signature[i] = haetae_certificate_signature[i];
     }
 }
 
@@ -835,17 +835,17 @@ bool Vehicle::verify_message_hybrid(Vehicle::hybrid_spdu &spdu,
     auto verify_start = std::chrono::high_resolution_clock::now();
     
     EC_KEY *verification_private_ec_key = nullptr, *verification_cert_private_ec_key = nullptr;
-    uint8_t *verification_falcon_public_key = nullptr, *verification_cert_falcon_public_key = nullptr;
+    uint8_t *verification_haetae_public_key = nullptr, *verification_cert_haetae_public_key = nullptr;
 
     // Load ECDSA keys
     load_key(vehicle_id, false, verification_private_ec_key);
     load_key(vehicle_id, true, verification_cert_private_ec_key);
     
-    // Load Falcon keys
-    load_falcon_key(vehicle_id, false, verification_falcon_public_key);
-    load_falcon_key(vehicle_id, true, verification_cert_falcon_public_key);
+    // Load Haetae keys
+    load_haetae_key(vehicle_id, false, verification_haetae_public_key);
+    load_haetae_key(vehicle_id, true, verification_cert_haetae_public_key);
 
-    // Verify hybrid certificate signatures (both ECDSA and Falcon)
+    // Verify hybrid certificate signatures (both ECDSA and Haetae)
     unsigned char certificate_hash[SHA256_DIGEST_LENGTH];
     sha256sum(&spdu.data.signedData.cert, sizeof(spdu.data.signedData.cert), certificate_hash);
     
@@ -856,13 +856,13 @@ bool Vehicle::verify_message_hybrid(Vehicle::hybrid_spdu &spdu,
                                          verification_cert_private_ec_key);
     auto ecdsa_end = std::chrono::high_resolution_clock::now();
     
-    // Verify Falcon certificate signature
-    auto falcon_start = std::chrono::high_resolution_clock::now();
-    bool falcon_cert_result = falcon_verify(certificate_hash, SHA256_DIGEST_LENGTH,
-                                           spdu.data.signedData.falcon_certificate_signature,
-                                           spdu.falcon_certificate_signature_buffer_length,
-                                           verification_cert_falcon_public_key);
-    auto falcon_end = std::chrono::high_resolution_clock::now();
+    // Verify Haetae certificate signature
+    auto haetae_start = std::chrono::high_resolution_clock::now();
+    bool haetae_cert_result = haetae_verify(certificate_hash, SHA256_DIGEST_LENGTH,
+                                           spdu.data.signedData.haetae_certificate_signature,
+                                           spdu.haetae_certificate_signature_buffer_length,
+                                           verification_cert_haetae_public_key);
+    auto haetae_end = std::chrono::high_resolution_clock::now();
 
     // Verify BSM signature (ECDSA only)
     auto bsm_start = std::chrono::high_resolution_clock::now();
@@ -875,34 +875,34 @@ bool Vehicle::verify_message_hybrid(Vehicle::hybrid_spdu &spdu,
     std::chrono::duration<double, std::milli> elapsed_time = received_time - spdu.data.signedData.tbsData.headerInfo.timestamp;
     bool recent = elapsed_time.count() < 30000;
 
-    // Certificate is valid only if BOTH ECDSA AND Falcon signatures are valid
-    bool cert_result = ecdsa_cert_result && falcon_cert_result;
+    // Certificate is valid only if BOTH ECDSA AND Haetae signatures are valid
+    bool cert_result = ecdsa_cert_result && haetae_cert_result;
     
     auto verify_end = std::chrono::high_resolution_clock::now();
     
     // Calculate individual verification times
     auto ecdsa_time = std::chrono::duration_cast<std::chrono::microseconds>(ecdsa_end - ecdsa_start).count() / 1000.0;
-    auto falcon_time = std::chrono::duration_cast<std::chrono::microseconds>(falcon_end - falcon_start).count() / 1000.0;
+    auto haetae_time = std::chrono::duration_cast<std::chrono::microseconds>(haetae_end - haetae_start).count() / 1000.0;
     auto bsm_time = std::chrono::duration_cast<std::chrono::microseconds>(bsm_end - bsm_start).count() / 1000.0;
     auto total_verify_time = std::chrono::duration_cast<std::chrono::microseconds>(verify_end - verify_start).count() / 1000.0;
 
     std::cout << "\tECDSA cert verification: " << (ecdsa_cert_result ? "PASS" : "FAIL") 
               << " (" << std::fixed << std::setprecision(3) << ecdsa_time << " ms)" << std::endl;
-    std::cout << "\tFalcon cert verification: " << (falcon_cert_result ? "PASS" : "FAIL") 
-              << " (" << std::fixed << std::setprecision(3) << falcon_time << " ms)" << std::endl;
+    std::cout << "\tHaetae cert verification: " << (haetae_cert_result ? "PASS" : "FAIL") 
+              << " (" << std::fixed << std::setprecision(3) << haetae_time << " ms)" << std::endl;
     std::cout << "\tBSM signature verification: " << (bsm_sig_result ? "PASS" : "FAIL") 
               << " (" << std::fixed << std::setprecision(3) << bsm_time << " ms)" << std::endl;
     std::cout << "\tTime check: " << (recent ? "PASS" : "FAIL") << std::endl;
     std::cout << "\tTotal verification time: " << std::fixed << std::setprecision(3) << total_verify_time << " ms" << std::endl;
 
    // 메모리 정리 (마지막에)
-    if(verification_falcon_public_key) {
-        delete[] verification_falcon_public_key;
-        verification_falcon_public_key = nullptr;
+    if(verification_haetae_public_key) {
+        delete[] verification_haetae_public_key;
+        verification_haetae_public_key = nullptr;
     }
-    if(verification_cert_falcon_public_key) {
-        delete[] verification_cert_falcon_public_key;
-        verification_cert_falcon_public_key = nullptr;
+    if(verification_cert_haetae_public_key) {
+        delete[] verification_cert_haetae_public_key;
+        verification_cert_haetae_public_key = nullptr;
     }
     return cert_result && bsm_sig_result && recent;
 }
@@ -942,8 +942,8 @@ size_t hex_string_to_binary(const std::string& hex_str, uint8_t* binary_output, 
     return binary_length;
 }
 // 올바른 hex 읽기 버전
-void Vehicle::load_falcon_key(int number, bool certificate, uint8_t *&key_to_store) {
-    std::string pub_file = "falcon_keys/" + std::to_string(number) + "/falcon.pub";
+void Vehicle::load_haetae_key(int number, bool certificate, uint8_t *&key_to_store) {
+    std::string pub_file = "haetae_keys/" + std::to_string(number) + "/haetae.pub";
     
     std::ifstream file(pub_file);  // 텍스트 모드로 파일 열기
     if (file.is_open()) {  // file.is_open() 사용 (fp 아님!)
@@ -953,30 +953,30 @@ void Vehicle::load_falcon_key(int number, bool certificate, uint8_t *&key_to_sto
         file.close();
         
         // Convert hex to binary
-        key_to_store = new uint8_t[OQS_SIG_falcon_512_length_public_key];
-        size_t binary_length = hex_string_to_binary(hex_content, key_to_store, OQS_SIG_falcon_512_length_public_key);
+        key_to_store = new uint8_t[OQS_SIG_haetae_2_length_public_key];
+        size_t binary_length = hex_string_to_binary(hex_content, key_to_store, OQS_SIG_haetae_2_length_public_key);
         
-        if (binary_length != OQS_SIG_falcon_512_length_public_key) {
-            std::cout << "Error: Expected " << OQS_SIG_falcon_512_length_public_key 
+        if (binary_length != OQS_SIG_haetae_2_length_public_key) {
+            std::cout << "Error: Expected " << OQS_SIG_haetae_2_length_public_key 
                       << " bytes, got " << binary_length << " from " << pub_file << std::endl;
             delete[] key_to_store;
             key_to_store = nullptr;
             exit(EXIT_FAILURE);
         }
         
-        std::cout << "Successfully loaded Falcon public key from " << pub_file << std::endl;
+        std::cout << "Successfully loaded Haetae public key from " << pub_file << std::endl;
     }
     else {
-        std::cout << "Error opening Falcon public key file: " << pub_file << std::endl;
+        std::cout << "Error opening Haetae public key file: " << pub_file << std::endl;
         exit(EXIT_FAILURE);
     }
 }
 
 
 
-// Load Falcon private key from hex file (falcon_keys ONLY)
-void Vehicle::load_falcon_private_key(int number, bool certificate, std::unique_ptr<uint8_t[]> &key_to_store) {
-    std::string key_file = "falcon_keys/" + std::to_string(number) + "/falcon.key";  // Always falcon_keys
+// Load Haetae private key from hex file (haetae_keys ONLY)
+void Vehicle::load_haetae_private_key(int number, bool certificate, std::unique_ptr<uint8_t[]> &key_to_store) {
+    std::string key_file = "haetae_keys/" + std::to_string(number) + "/haetae.key";  // Always haetae_keys
     
     std::ifstream file(key_file);
     if (file.is_open()) {
@@ -986,26 +986,26 @@ void Vehicle::load_falcon_private_key(int number, bool certificate, std::unique_
         file.close();
         
         // Convert hex to binary
-        key_to_store = std::make_unique<uint8_t[]>(OQS_SIG_falcon_512_length_secret_key);
-        size_t binary_length = hex_string_to_binary(hex_content, key_to_store.get(), OQS_SIG_falcon_512_length_secret_key);
+        key_to_store = std::make_unique<uint8_t[]>(OQS_SIG_haetae_2_length_secret_key);
+        size_t binary_length = hex_string_to_binary(hex_content, key_to_store.get(), OQS_SIG_haetae_2_length_secret_key);
         
-        if (binary_length != OQS_SIG_falcon_512_length_secret_key) {
-            std::cout << "Error: Expected " << OQS_SIG_falcon_512_length_secret_key 
+        if (binary_length != OQS_SIG_haetae_2_length_secret_key) {
+            std::cout << "Error: Expected " << OQS_SIG_haetae_2_length_secret_key 
                       << " bytes, got " << binary_length << " from " << key_file << std::endl;
             key_to_store.reset();
             exit(EXIT_FAILURE);
         }
         
-        std::cout << "Successfully loaded Falcon private key from " << key_file << std::endl;
+        std::cout << "Successfully loaded Haetae private key from " << key_file << std::endl;
     }
     else {
-        std::cout << "Error opening Falcon private key file: " << key_file << std::endl;
+        std::cout << "Error opening Haetae private key file: " << key_file << std::endl;
         exit(EXIT_FAILURE);
     }
 }
 
 
-// Initialize hybrid certificate (falcon_keys ONLY)
+// Initialize hybrid certificate (haetae_keys ONLY)
 void Vehicle::initialize_hybrid_certificate() {
     // Set common certificate fields
     vehicle_certificate_hybrid.commonCertFields.version = 4;
@@ -1018,9 +1018,9 @@ void Vehicle::initialize_hybrid_certificate() {
     vehicle_certificate_hybrid.commonCertFields.validity_period_choice = 132;
     vehicle_certificate_hybrid.commonCertFields.validity_period_duration = 5;
     
-    // Load Falcon public key into certificate (falcon_keys ONLY)
-    std::string falcon_pub_file = "falcon_keys/" + std::to_string(number) + "/falcon.pub";
-    std::ifstream file(falcon_pub_file);
+    // Load Haetae public key into certificate (haetae_keys ONLY)
+    std::string haetae_pub_file = "haetae_keys/" + std::to_string(number) + "/haetae.pub";
+    std::ifstream file(haetae_pub_file);
     if (file.is_open()) {
         // Read hex string
         std::string hex_content((std::istreambuf_iterator<char>(file)),
@@ -1028,18 +1028,18 @@ void Vehicle::initialize_hybrid_certificate() {
         file.close();
         
         // Convert hex to binary
-        size_t binary_length = hex_string_to_binary(hex_content, vehicle_certificate_hybrid.falcon_signing_public_key, 
-                                                   OQS_SIG_falcon_512_length_public_key);
+        size_t binary_length = hex_string_to_binary(hex_content, vehicle_certificate_hybrid.haetae_signing_public_key, 
+                                                   OQS_SIG_haetae_2_length_public_key);
         
-        if (binary_length != OQS_SIG_falcon_512_length_public_key) {
-            std::cout << "Error reading Falcon public key for certificate from " << falcon_pub_file << std::endl;
+        if (binary_length != OQS_SIG_haetae_2_length_public_key) {
+            std::cout << "Error reading Haetae public key for certificate from " << haetae_pub_file << std::endl;
             exit(EXIT_FAILURE);
         }
         
-        std::cout << "Hybrid certificate initialized with Falcon public key" << std::endl;
+        std::cout << "Hybrid certificate initialized with Haetae public key" << std::endl;
     }
     else {
-        std::cout << "Error opening Falcon public key file for certificate: " << falcon_pub_file << std::endl;
+        std::cout << "Error opening Haetae public key file for certificate: " << haetae_pub_file << std::endl;
         exit(EXIT_FAILURE);
     }
 }
@@ -1065,5 +1065,5 @@ void Vehicle::print_spdu_hybrid(Vehicle::hybrid_spdu &spdu, bool valid) {
     valid ? std::cout << "TRUE" : std::cout << "FALSE";
     std::cout << std::endl;
     std::cout << "\tSent:\t" << std::chrono::system_clock::to_time_t(spdu.data.signedData.tbsData.headerInfo.timestamp) << std::endl;
-    std::cout << "\tCertificate: ECDSA + Falcon dual signatures" << std::endl;
+    std::cout << "\tCertificate: ECDSA + Haetae dual signatures" << std::endl;
 }

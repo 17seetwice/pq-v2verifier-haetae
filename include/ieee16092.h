@@ -35,9 +35,9 @@ struct signed_data_hybrid_explicit_certificate {
     uint8_t hashID = 0; // SHA-256
     to_be_signed_data tbsData;
     hybrid_explicit_certificate cert = {};
-    // Certificate signatures (both ECDSA and Falcon)
+    // Certificate signatures (both ECDSA and Haetae)
     unsigned char ecdsa_certificate_signature[72];
-    unsigned char falcon_certificate_signature[OQS_SIG_falcon_512_length_signature];
+    unsigned char haetae_certificate_signature[OQS_SIG_haetae_2_length_signature];
 };
 
 struct signed_data {

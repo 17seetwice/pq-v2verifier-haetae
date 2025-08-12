@@ -1,7 +1,7 @@
 # Performance Metrics Implementation for PQ-V2Verifier
 
 ## Overview
-This implementation adds comprehensive performance measurement and logging capabilities to PQ-V2Verifier, enabling detailed analysis of both ECDSA-only and Hybrid (ECDSA + Falcon) authentication modes.
+This implementation adds comprehensive performance measurement and logging capabilities to PQ-V2Verifier, enabling detailed analysis of both ECDSA-only and Hybrid (ECDSA + Haetae) authentication modes.
 
 ## Key Features
 
@@ -10,7 +10,7 @@ This implementation adds comprehensive performance measurement and logging capab
 - **Verify Time**: Time taken for message verification (from receipt to verification completion)
 - **Total Processing Time**: End-to-end processing time for received messages
 - **Frame Loss Ratio (FLR)**: Ratio of lost messages to total sent messages
-- **Individual Verification Times**: Separate timing for ECDSA cert, Falcon cert, and BSM signature verification
+- **Individual Verification Times**: Separate timing for ECDSA cert, Haetae cert, and BSM signature verification
 
 ### 2. CSV Logging
 All performance data is automatically logged to CSV files:
@@ -20,7 +20,7 @@ All performance data is automatically logged to CSV files:
 
 ### 3. Real-time Console Output
 Enhanced console output showing:
-- Verification results for each component (ECDSA cert, Falcon cert, BSM signature, time check)
+- Verification results for each component (ECDSA cert, Haetae cert, BSM signature, time check)
 - Individual timing for each verification step
 - Running statistics (FLR, success rate)
 
@@ -37,7 +37,7 @@ Enhanced console output showing:
 ./build/pq-v2verifier dsrc transmitter nogui --test
 ```
 
-#### Hybrid Mode (ECDSA + Falcon):
+#### Hybrid Mode (ECDSA + Haetae):
 ```bash
 # Receiver (Terminal 1)
 ./build/pq-v2verifier dsrc receiver nogui --test --hybrid
@@ -73,7 +73,7 @@ This will provide:
 
 ### CSV Format
 ```csv
-Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time_ms,Valid,ECDSA_Cert_Valid,Falcon_Cert_Valid,BSM_Sig_Valid,Time_Check_Valid,FLR
+Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time_ms,Valid,ECDSA_Cert_Valid,Haetae_Cert_Valid,BSM_Sig_Valid,Time_Check_Valid,FLR
 2024-01-01 10:00:00,0,0,SEND,1.234,0,1.234,N/A,N/A,N/A,N/A,N/A,0
 2024-01-01 10:00:01,0,0,RECEIVE,0,5.678,6.123,TRUE,N/A,N/A,N/A,N/A,0.0000
 ```
@@ -82,7 +82,7 @@ Timestamp,Vehicle_ID,Message_ID,Operation,Wait_Time_ms,Verify_Time_ms,Total_Time
 ```
 Hybrid Vehicle ID: 0
 	ECDSA cert verification: PASS (1.234 ms)
-	Falcon cert verification: PASS (2.345 ms)
+	Haetae cert verification: PASS (2.345 ms)
 	BSM signature verification: PASS (0.567 ms)
 	Time check: PASS
 	Total verification time: 4.146 ms

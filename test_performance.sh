@@ -106,7 +106,7 @@ run_test() {
 }
 
 # Main execution
-cd /home/user/pq-v2verifier
+cd /home/user/pq-v2verifier-haetae
 
 # Test 1: ECDSA Only Mode
 echo "Test 1: ECDSA Only Mode"
@@ -117,9 +117,9 @@ mkdir -p test_results
 mv performance_metrics_*.csv test_results/ecdsa_metrics.csv 2>/dev/null
 mv *.log test_results/ 2>/dev/null
 
-# Test 2: Hybrid Mode (ECDSA + Falcon)
-echo "Test 2: Hybrid Mode (ECDSA + Falcon)"
-run_test "hybrid" "Hybrid ECDSA+Falcon authentication"
+# Test 2: Hybrid Mode (ECDSA + Haetae)
+echo "Test 2: Hybrid Mode (ECDSA + Haetae)"
+run_test "hybrid" "Hybrid ECDSA+Haetae authentication"
 
 # Save Hybrid results
 mv performance_metrics_*.csv test_results/hybrid_metrics.csv 2>/dev/null

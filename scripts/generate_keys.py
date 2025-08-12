@@ -125,13 +125,51 @@ def generate_falcon_keypairs():
                 outF.write(publicKey_hex)
                 outF.close()
 
+def generate_haetae_keypairs():
+    from hashlib import sha256  # do we need this?
+    from pprint import pprint
+    import os  # python module for interacting with the OS
+    import oqs  # liboqs python module
+
+    publicKeyPathRoot = os.getcwd() + "/haetae_keys/"  # points to "current working directory" and then directory where keys are stored
+    privateKeyPathRoot = os.getcwd() + "/haetae_keys/"
+
+    for i in range(0, 100):
+        # from sig.py:
+        # create signer and verifier with default signature mechanisms
+        sigalg = "HAETAE-2"
+        with oqs.Signature(sigalg) as signer:
+            # pprint(signer.details)
+            # print("Key Generation",i)
+            # signer generates its keypair
+            publicKey = signer.generate_keypair()
+            privateKey = signer.export_secret_key()
+            # end sig.py
+
+            privateKeyPath = privateKeyPathRoot + "/" + str(
+                i) + "/haetae.key"  # stating path to where each key pair is stored
+            publicKeyPath = publicKeyPathRoot + "/" + str(i) + "/haetae.pub"
+
+            privateKey_hex = privateKey.hex()  # bytes to hex encoding
+            publicKey_hex = publicKey.hex()
+
+            outF = open(privateKeyPath, "w")  # print keys out
+            # write line to output file
+            outF.write(privateKey_hex)
+            outF.close()
+
+            outF = open(publicKeyPath, "w")
+            # write line to output file
+            outF.write(publicKey_hex)
+            outF.close()
+
 
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Generate key pairs for one of several algorithms")
     parser.add_argument("algorithm",
                         help="choice of algorithm for generated key pairs",
-                        choices=["falcon-512", "dilithium", "rainbow", "ecdsa-p256", "all"]
+                        choices=["haetae2","falcon-512", "dilithium", "rainbow", "ecdsa-p256", "all"]
                         )
 
     args = parser.parse_args()
@@ -151,7 +189,14 @@ if __name__ == "__main__":
             for i in range(100):
                 os.mkdir(str(i))
             os.chdir('..')
-        generate_falcon_keypairs()
+    elif args.algorithm == "haetae2":
+        if not os.path.exists('haetae_keys'):
+            os.mkdir('haetae_keys')
+            os.chdir('haetae_keys')
+            for i in range(100):
+                os.mkdir(str(i))
+            os.chdir('..')
+        generate_haetae_keypairs()
     elif args.algorithm == "dilithium":
         if not os.path.exists('dilithium_keys'):
             os.mkdir('dilithium_keys')

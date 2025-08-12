@@ -8,6 +8,7 @@
 #include <array>
 #include <openssl/ec.h>
 #include <oqs/oqs.h>
+#include <oqs/sig_haetae.h>
 
 struct common_cert_fields {
     uint8_t version = 3;
@@ -37,15 +38,15 @@ struct ecdsa_explicit_certificate {
     uint8_t verification_key_choice = 132;
 };
 
-struct falcon_explicit_certificate {
+struct haetae_explicit_certificate {
     common_cert_fields commonCertFields;
     uint8_t certificate_type = 0;
     uint8_t verify_key_indicator = 132;
-    uint8_t signing_public_key[OQS_SIG_falcon_512_length_public_key];
+    uint8_t signing_public_key[OQS_SIG_haetae_2_length_public_key];
 };
 
 // fixed
-// New: Hybrid certificate that contains both ECDSA and Falcon verification keys
+// New: Hybrid certificate that contains both ECDSA and Haetae verification keys
 struct hybrid_explicit_certificate {
     common_cert_fields commonCertFields;
     uint8_t certificate_type = 2; // New type for hybrid certificates
@@ -56,9 +57,9 @@ struct hybrid_explicit_certificate {
     uint8_t ecdsa_verification_key_type = 128;
     uint8_t ecdsa_verification_key_choice = 132;
     
-    // Falcon verification key
-    uint8_t falcon_verify_key_type = 132;
-    uint8_t falcon_signing_public_key[OQS_SIG_falcon_512_length_public_key];
+    // Haetae verification key
+    uint8_t haetae_verify_key_type = 132;
+    uint8_t haetae_signing_public_key[OQS_SIG_haetae_2_length_public_key];
 };
 //fixed
 #endif //CPP_CERTIFICATES_H
